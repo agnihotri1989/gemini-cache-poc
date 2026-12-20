@@ -2,7 +2,7 @@ import time
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
-from src.gemini_cache_poc.models import CacheResult
+from gemini_cache_poc.models import CacheResult
 
 
 # .env file se GEMINI_API_KEY load karega
@@ -45,6 +45,27 @@ def ask_with_implicit_cache(handbook: str, question: str, label: str) -> CacheRe
     latency = round(time.perf_counter() - start, 2)
     usage = response.usage_metadata
     
+    return CacheResult(
+        label=label,
+        answer=(response.text or "").strip(),
+        latency_sec=latency,
+        prompt_tokens=usage.prompt_token_count or 0,
+        cached_tokens=usage.cached_content_token_count or 0,
+    )
+
+def ask_with_explicit_cache(cache_name: str, question: str, label: str) -> CacheResult:
+    """Har naye sawal par poori handbook nahi bhejni—sirf cache_name pass karna hai!"""
+    start = time.perf_counter()
+
+    response = client.models.generate_content(
+        model=MODEL_ID,
+        contents=f"Employee Question: {question}",
+        config=types.GenerateContentConfig(cached_content=cache_name),
+    )
+
+    latency = round(time.perf_counter() - start, 2)
+    usage = response.usage_metadata
+
     return CacheResult(
         label=label,
         answer=(response.text or "").strip(),
