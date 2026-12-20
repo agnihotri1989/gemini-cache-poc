@@ -14,6 +14,18 @@ MODEL_ID = "gemini-3.5-flash-lite"
 client = genai.Client(http_options={"api_version": "v1beta"})
 
 
+def create_explicit_cache(handbook: str, ttl: str = "300s") -> str:
+    """Static handbook ko Gemini server par fixed TTL ke liye explicitly lock karta hai."""
+    cache = client.caches.create(
+        model=MODEL_ID,
+        config=types.CreateCachedContentConfig(
+            system_instruction="Tum ek helpful Indian HR assistant ho. Sirf handbook se 1-2 line mein jawab do.",
+            contents=[handbook],
+            ttl=ttl,  # 300s = 5 minutes ke baad auto-expire
+        ),
+    )
+    return cache.name
+
 def ask_with_implicit_cache(handbook: str, question: str, label: str) -> CacheResult:
     """
     Implicit Caching:
@@ -32,7 +44,7 @@ def ask_with_implicit_cache(handbook: str, question: str, label: str) -> CacheRe
 
     latency = round(time.perf_counter() - start, 2)
     usage = response.usage_metadata
-
+    
     return CacheResult(
         label=label,
         answer=(response.text or "").strip(),
@@ -41,5 +53,9 @@ def ask_with_implicit_cache(handbook: str, question: str, label: str) -> CacheRe
         cached_tokens=usage.cached_content_token_count or 0,
     )
 
+
+def delete_explicit_cache(cache_name: str) -> None:
+    """Kaam khatam hone par cache delete karna zaroori hai taaki storage cost na lage."""
+    client.caches.delete(name=cache_name)
 
 
