@@ -17,5 +17,3 @@ def get_hr_handbook() -> str:
         for i in range(1, 75)
     )
     return header + clauses
-
-from src.gemini_cache_poc.handbook import get_hr_handbook
